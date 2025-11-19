@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora CRUD</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+</head>
+<body class="bg-light">
+
+    <div class="container mt-5">
+        <h1 class="text-center mb-4">Calculadora con CRUD</h1>
+        <a href="index.html" class="btn btn-secondary mb-4">Volver a Inicio</a>
+
+        <!-- CONTENEDOR PARA NOTIFICACIONES -->
+        <div id="notification-container"></div>
+
+        <!-- FORMULARIO -->
+        <div class="card p-4 mb-4 shadow">
+            <h4 class="mb-3">Nuevo Cálculo</h4>
+            <form id="createForm" action="../backend/create.php" method="POST">
+                <div class="row mb-3">
+                    <div class="col">
+                        <input type="number" name="num1" class="form-control" placeholder="Número 1" required>
+                    </div>
+                    <div class="col">
+                        <input type="number" name="num2" class="form-control" placeholder="Número 2" required>
+                    </div>
+                    <div class="col">
+                        <select name="operacion" class="form-select" required>
+                            <option value="" disabled selected>Operación</option>
+                            <option value="suma">Suma</option>
+                            <option value="resta">Resta</option>
+                            <option value="multiplicacion">Multiplicación</option>
+                            <option value="division">División</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary w-100">Calcular y Guardar</button>
+            </form>
+        </div>
+
+        <!-- TABLA -->
+        <div class="card p-3 shadow">
+            <h4 class="mb-3">Historial de Cálculos</h4>
+
+            <table class="table table-striped table-bordered text-center">
+                <thead class="table-dark">
+                    <tr>
+                        <th>ID</th>
+                        <th>Número 1</th>
+                        <th>Número 2</th>
+                        <th>Operación</th>
+                        <th>Resultado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="historyTableBody">
+                    <!-- Las filas se generarán con JavaScript -->
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const createForm = document.getElementById('createForm');
+    const notificationContainer = document.getElementById('notification-container');
+    const tableBody = document.getElementById('historyTableBody');
+
+    // Función para mostrar notificaciones
+    const showNotification = (message, type) => {
+        const wrapper = document.createElement('div');
+        wrapper.innerHTML = `
+            <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        `;
+        notificationContainer.innerHTML = ''; // Limpiar notificaciones anteriores
+        notificationContainer.append(wrapper);
+    };
+
+    // Función para cargar el historial en la tabla
+    const loadHistory = () => {
+        fetch('../backend/get.php')
+            .then(response => response.json())
+            .then(data => {
+                tableBody.innerHTML = ''; // Limpiar tabla
+                if (data.length === 0) {
+                    tableBody.innerHTML = '<tr><td colspan="6" class="text-center">No hay cálculos guardados.</td></tr>';
+                    return;
+                }
+                data.forEach(item => {
+                    const row = `
+                        <tr>
+                            <td>${item.id}</td>
+                            <td>${item.num1}</td>
+                            <td>${item.num2}</td>
+                            <td>${item.operacion}</td>
+                            <td>${item.resultado}</td>
+                            <td>
+                                <button class="btn btn-danger btn-sm btn-delete" data-id="${item.id}">Eliminar</button>
+                            </td>
+                        </tr>`;
+                    tableBody.innerHTML += row;
+                });
+            })
+            .catch(error => console.error('Error al cargar el historial:', error));
+    };
+
+    // Manejar el envío del formulario
+    createForm.addEventListener('submit', function(event) {
+        event.preventDefault(); // Evitar que la página se recargue
+
+        fetch(this.action, {
+            method: 'POST',
+            body: new FormData(this)
+        })
+        .then(response => {
+            if (response.ok) {
+                showNotification('¡Cálculo guardado correctamente!', 'success');
+                this.reset(); // Limpiar el formulario
+                loadHistory(); // Recargar el historial para ver el nuevo registro
+            } else {
+                // Asumimos que el backend puede enviar un mensaje de error
+                response.text().then(text => {
+                    showNotification(`Error: ${text || 'No se pudo guardar el cálculo.'}`, 'danger');
+                });
+            }
+        })
+        .catch(error => {
+            showNotification('Error de conexión. Por favor, inténtalo de nuevo.', 'danger');
+            console.error('Error en fetch:', error);
+        });
+    });
+
+    // Cargar el historial cuando la página se carga por primera vez
+    loadHistory();
+});
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
